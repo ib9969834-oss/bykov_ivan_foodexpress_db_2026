@@ -8,6 +8,22 @@
 
 SHA-256 db/foodexpress_bykov.backup: F72DF26FE558994A9DDAC3AF338728A32D864AA262C5C48B9EB2DE612A646A94.
 
+## Создание inspector с нуля — 21.11.2026
+
+Создан новый временный экземпляр PostgreSQL 17.11 с отдельным каталогом данных и listen_addresses=127.0.0.1, port=55433. Рабочий экземпляр на 55432 и его роль inspector не изменялись. Перед восстановлением выполнено SELECT count(*) FROM pg_roles WHERE rolname='inspector': факт 0, ожидание 0 — OK.
+
+Проверенный порядок развёртывания на чистом экземпляре:
+
+1. Создать пустую базу foodexpress_clean и подготовить exts/uuid-ossp.
+2. Выполнить pg_restore --exit-on-error --no-owner --no-privileges -d foodexpress_clean db/foodexpress_bykov.backup. Факт: код 0. Параметры отключают перенос владельца и ACL из архива: inspector ещё отсутствует, права будут выданы следующим шагом. Это существенно для восстановления до создания роли.
+3. Выполнить неизменённый db/schema/grants.sql администратором без переменных psql. Факт: COMMIT, код 0; отсутствующая роль создана.
+4. Повторить grants.sql. Факт: COMMIT, код 0, ошибок существующей роли нет.
+5. Подключиться отдельным соединением как inspector с учебным паролем FOOD-109 и выполнить проверки.
+
+После создания SELECT rolname,rolcanlogin,rolsuper FROM pg_roles WHERE rolname='inspector' вернул inspector, true, false. Пароль проверен фактическим SCRAM-подключением, не SET ROLE. Под inspector успешно выполнены приведённые ниже наборы test_generator, test_operations, test_final и protocol. Маркеры: GENERATOR_TESTS_OK, OPERATIONS_OK, GUARDS_RIGHTS_OK, FINANCE_OK, FINAL_CHECKS_OK. G.1 вернул USAGE=true и CREATE=true; проверены права таблиц, EXECUTE функций/процедур, USAGE exts и чтение каталогов. Генератор, очистка, add_product, rating_change, courier_salary, get_statistic и how_much_money работают после восстановления. I.3 вернул 50 заказов.
+
+Итог: NEW_INSPECTOR_OK. Ветка CREATE ROLE и повторная настройка теперь обе проверены фактически. Временный экземпляр после тестирования остановлен: server stopped. SQL проекта и backup не изменены; SHA-256 архива прежний. Первый служебный запуск задержался на ожидании процесса pg_ctl; тестовый экземпляр остановлен, способ запуска исправлен вне репозитория и весь тест повторён в новом кластере. Первый запуск не считается успешным.
+
 ## Автономная настройка inspector — 21.11.2026
 
 Изменён только grants.sql: вместо переменной inspector_password и метакоманды gexec используются SQL-блок DO, ALTER ROLE LOGIN PASSWORD и GRANT в одной транзакции. Пароль взят из FOOD-109. Файлы 01–07 не изменены: пять отложенных триггеров проверяют межтабличную целостность, три проверки агрегатов обеспечивают согласованные BR-9.6/9.7 и BR-8.7.
