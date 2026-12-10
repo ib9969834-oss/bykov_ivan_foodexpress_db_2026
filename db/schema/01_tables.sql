@@ -84,7 +84,7 @@ CREATE TABLE courier_pay (
     year int NOT NULL CHECK (year BETWEEN 1 AND 5874897),
     month int NOT NULL CHECK (month BETWEEN 1 AND 12),
     courier_id uuid NOT NULL REFERENCES courier,
-    amount numeric(8, 2) NOT NULL CHECK (amount >= 0 AND amount <> 'NaN'::numeric),
+    amount numeric(10, 2) NOT NULL CHECK (amount >= 0 AND amount <> 'NaN'::numeric),
     coefficient_used numeric(3, 2) NOT NULL CHECK (coefficient_used BETWEEN 0.1 AND 0.5),
     PRIMARY KEY (year, month, courier_id)
 );

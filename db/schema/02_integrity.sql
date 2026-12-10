@@ -20,8 +20,16 @@ DECLARE
     subtotal numeric;
     same_restaurant boolean;
 BEGIN
+    -- Новая ссылка и перенос блюда должны конфликтовать и при фиксированном
+    -- снимке REPEATABLE READ. UPDATE создаёт версию строки, FOR SHARE — нет.
+    IF TG_TABLE_NAME = 'order_structure' AND TG_OP = 'INSERT' THEN
+        UPDATE product
+        SET description = description
+        WHERE product_id = NEW.product_id;
+    END IF;
+
     IF TG_TABLE_NAME = 'product' THEN
-        SELECT array_agg(order_id)
+        SELECT array_agg(order_id ORDER BY order_id)
         INTO affected_orders
         FROM order_structure
         WHERE product_id = NEW.product_id;
@@ -36,10 +44,12 @@ BEGIN
     END IF;
 
     FOREACH affected_order_id IN ARRAY coalesce(affected_orders, ARRAY[]::uuid[]) LOOP
-        SELECT *
-        INTO checked_order
-        FROM "order"
-        WHERE order_id = affected_order_id;
+        -- Общая строка для параллельных изменений корзины, платежей и отзывов.
+        -- description не ставит повторное событие order_integrity в очередь.
+        UPDATE "order"
+        SET description = description
+        WHERE order_id = affected_order_id
+        RETURNING * INTO checked_order;
 
         -- После удаления заказа отложенные события его дочерних строк допустимы.
         CONTINUE WHEN NOT FOUND;

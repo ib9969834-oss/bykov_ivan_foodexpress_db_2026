@@ -7,19 +7,24 @@ LANGUAGE plpgsql
 SET search_path = bykov_food, pg_catalog
 AS $$
 BEGIN
-    TRUNCATE
-        review,
-        payment,
-        order_structure,
-        "order",
-        courier_pay,
-        client_address,
-        product,
-        product_category,
-        restaurant,
-        courier,
-        client,
-        address;
+    DELETE FROM review;
+    DELETE FROM payment;
+
+    -- При немедленной проверке заказ и его последние позиции должны
+    -- исчезнуть в одном операторе (BR-7.14).
+    WITH removed_items AS (
+        DELETE FROM order_structure
+    )
+    DELETE FROM "order";
+
+    DELETE FROM courier_pay;
+    DELETE FROM client_address;
+    DELETE FROM product;
+    DELETE FROM product_category;
+    DELETE FROM restaurant;
+    DELETE FROM courier;
+    DELETE FROM client;
+    DELETE FROM address;
 END
 $$;
 

@@ -15,7 +15,8 @@ $$;
 
 GRANT ALL ON SCHEMA bykov_food TO inspector;
 GRANT USAGE ON SCHEMA exts, information_schema, pg_catalog TO inspector;
-GRANT ALL ON ALL TABLES IN SCHEMA bykov_food TO inspector;
+REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA bykov_food FROM inspector;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA bykov_food TO inspector;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA bykov_food TO inspector;
 GRANT EXECUTE ON ALL ROUTINES IN SCHEMA bykov_food TO inspector;
 GRANT EXECUTE ON FUNCTION exts.uuid_generate_v4() TO inspector;

@@ -37,6 +37,8 @@ AS $$
     );
 $$;
 
+CREATE INDEX review_entity_idx ON review (entity_type, entity_id);
+
 CREATE FUNCTION rating_change()
 RETURNS trigger
 LANGUAGE plpgsql
